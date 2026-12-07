@@ -7,9 +7,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from tickets.models import Category, Intervention, Priority, Ticket, compute_priority
-from tickets.services import workflow
-from tickets.services.sla import check_sla
+from backend.tickets.models import Category, Intervention, Priority, Ticket, compute_priority  # MODIFIÉ
+from backend.tickets.services import workflow  # MODIFIÉ
+from backend.tickets.services.sla import check_sla  # MODIFIÉ
 
 User = get_user_model()
 S = Ticket.Status

@@ -21,7 +21,7 @@
         {% if user.is_agent %}Mes tickets{% elif user.is_client %}Mes demandes{% else %}Tous les tickets{% endif %}
       </a>
       <a href="{% url 'tickets:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">Nouveau ticket</a>
-      {% if user.is_superuser %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+      {% if user.is_admin %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
     </nav>
     <div class="me">
       <div class="me-name">{{ user }}</div>

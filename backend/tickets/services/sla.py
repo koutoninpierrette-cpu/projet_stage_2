@@ -11,13 +11,17 @@ User = get_user_model()
 
 
 def _notify(ticket, subject):
-    recipients = list(
-        User.objects.filter(role=User.Role.SUPERVISOR, is_active=True)
+    """Envoie l'alerte SLA aux superviseurs, aux administrateurs et à l'agent attribué."""
+    recipients = set(  # MODIFIÉ : set() évite les doublons
+        User.objects.filter(
+            role__in=[User.Role.SUPERVISOR, User.Role.ADMIN],  # MODIFIÉ : + ADMIN
+            is_active=True,
+        )
         .exclude(email="")
         .values_list("email", flat=True)
     )
     if ticket.agent and ticket.agent.email:
-        recipients.append(ticket.agent.email)
+        recipients.add(ticket.agent.email)  # MODIFIÉ : add au lieu de append
     if recipients:
         send_mail(
             subject,
@@ -25,7 +29,7 @@ def _notify(ticket, subject):
             f"Priorité : {ticket.get_priority_display()}\n"
             f"Échéance : {timezone.localtime(ticket.resolution_due):%d/%m/%Y %H:%M}",
             None,
-            recipients,
+            sorted(recipients),  # MODIFIÉ
             fail_silently=True,
         )
 

@@ -10,7 +10,7 @@ from backend.tickets.models import DEFAULT_SLA_HOURS, Category, SLAPolicy, Ticke
 from backend.tickets.services import workflow
 
 User = get_user_model()
-PASSWORD = "Demo2026!" 
+PASSWORD = "Demo2026!"
 
 
 class Command(BaseCommand):
@@ -34,7 +34,7 @@ class Command(BaseCommand):
                 u.save()
             return u
 
-        admin = user("admin", "Admin", "Système", User.Role.SUPERVISOR,
+        admin = user("admin", "Admin", "Système", User.Role.ADMIN,  # MODIFIÉ
                      is_staff=True, is_superuser=True)
         sup = user("superviseur", "Afi", "Mensah", User.Role.SUPERVISOR)
         kofi = user("kofi", "Kofi", "Agbeko", User.Role.AGENT)

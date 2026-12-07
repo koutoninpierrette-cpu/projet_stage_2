@@ -112,11 +112,43 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "tickets:dashboard"
 LOGOUT_REDIRECT_URL = "login"
 
-# Les e-mails (alertes SLA) s'affichent dans la console en développement.
+# --- E-mails --------------------------------------------------------------
+# Les valeurs sont lues dans le fichier .env grâce à os.environ.get("NOM", "défaut") :
+# si la variable NOM existe dans .env, Django prend sa valeur, sinon il prend la valeur par défaut.
+
+# Méthode d'envoi des e-mails.
+# Par défaut : "console", les e-mails s'affichent dans le terminal sans être envoyés.
+# Si .env contient EMAIL_BACKEND=...smtp.EmailBackend, ils sont envoyés en SMTP (vers Mailtrap).
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
 )
-DEFAULT_FROM_EMAIL = "helpdesk@exemple.tg"
+
+# Adresse du serveur SMTP qui reçoit les e-mails : ici, le bac à sable de Mailtrap.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "sandbox.smtp.mailtrap.io")
+
+# Port de connexion au serveur SMTP (Mailtrap accepte 25, 465, 587 et 2525).
+# int(...) convertit le texte lu dans .env en nombre, car Django attend un entier.
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "2525"))
+
+# Nom d'utilisateur SMTP fourni par Mailtrap (onglet Integration du bac à sable).
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+
+# Mot de passe SMTP fourni par Mailtrap.
+# Il est écrit uniquement dans .env, qui n'est jamais envoyé sur GitHub (.gitignore).
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+
+# Chiffre la connexion avec le serveur (STARTTLS) pour que le mot de passe
+# et le contenu des e-mails ne circulent pas en clair.
+# == "True" transforme le texte "True" lu dans .env en vrai booléen Python (True/False).
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True") == "True"
+
+# Temps d'attente maximal (en secondes) pour joindre le serveur.
+# Si Mailtrap ne répond pas, Django abandonne au lieu de bloquer la page.
+EMAIL_TIMEOUT = 10
+
+# Adresse d'expéditeur utilisée par défaut dans tous les e-mails de l'application
+# (mot de passe oublié, alertes SLA). Le nom "HelpDesk" s'affiche devant l'adresse.
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "HelpDesk <helpdesk@exemple.tg>")
 
 # --- Paramètres métier du SLA -------------------------------------------
 # Seuil (en %) à partir duquel un ticket est considéré "à risque".

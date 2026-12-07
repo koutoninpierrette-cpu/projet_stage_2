@@ -3,8 +3,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from tickets.models import Category, Intervention, Ticket
-from tickets.services import workflow
+from backend.tickets.models import Category, Intervention, Ticket  # MODIFIÉ
+from backend.tickets.services import workflow  # MODIFIÉ
 
 User = get_user_model()
 S = Ticket.Status
@@ -99,10 +99,11 @@ class EndToEndTests(TestCase):
         self.assertNotEqual(ticket.agent, self.agent2)
         self.assertEqual(self.client.get(r.url).status_code, 200)
 
-    def test_createsuperuser_acts_as_supervisor(self):
+    def test_createsuperuser_becomes_admin(self):  # MODIFIÉ : nouveau nom
         root = User.objects.create_superuser("root", "root@exemple.tg", "x")
         self.assertFalse(root.is_client)
-        self.assertEqual(root.role, User.Role.SUPERVISOR)
+        self.assertEqual(root.role, User.Role.ADMIN)  # MODIFIÉ
+        self.assertTrue(root.is_admin and root.is_supervisor)  # NOUVEAU
         t = workflow.create_ticket(client=self.agent, title="t", description="d",
                                    category=self.cat, impact="LOW", urgency="LOW")
         self.client.force_login(root)
@@ -118,7 +119,8 @@ class EndToEndTests(TestCase):
         root = User.objects.create_superuser("root", "root@exemple.tg", "x")
         self.client.force_login(root)
         for name in ("admin:index", "admin:tickets_ticket_changelist",
-                     "admin:tickets_intervention_changelist", "admin:accounts_user_changelist"):
+                     "admin:tickets_intervention_changelist",
+                     "admin:backend_user_changelist"):  # MODIFIÉ : accounts → backend
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
         t = workflow.create_ticket(client=self.agent, title="t", description="d",
                                    category=self.cat, impact="LOW", urgency="LOW")
