@@ -41,9 +41,7 @@ h3 { font-size: .85rem; color: var(--ink-soft); margin: 1rem 0 .4rem; font-weigh
 }
 .brand { display: flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.1rem;
   color: inherit; text-decoration: none; }
-.brand-mark { width: 22px; height: 22px; border-radius: 50%;
-  background: conic-gradient(var(--ok) 0 60%, var(--risk) 60% 85%, var(--breach) 85% 100%);
-  box-shadow: inset 0 0 0 5px var(--ink); }
+.brand-mark { display: none; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a { color: #C4D0CD; text-decoration: none; padding: .5rem .7rem; border-radius: var(--radius-s); }
 .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
@@ -206,3 +204,15 @@ table.tickets { width: 100%; border-collapse: collapse; background: var(--surfac
   .kpi { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+
+Bonjour {{ user.first_name|default:user.username }},
+
+Votre code de confirmation HelpDesk est : {{ code }}
+
+Saisissez-le sur la page de vérification pour activer votre compte.
+Ce code est valable {{ minutes }} minutes.
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+
+L'équipe support

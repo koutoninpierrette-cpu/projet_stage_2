@@ -1,7 +1,8 @@
 """Scénarios de bout en bout via HTTP (client de test Django)."""
+import re
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.urls import reverse
+from django.core import mail
 
 from backend.tickets.models import Category, Intervention, Ticket  # MODIFIÉ
 from backend.tickets.services import workflow  # MODIFIÉ
@@ -26,6 +27,9 @@ class EndToEndTests(TestCase):
             "email": "essi@exemple.tg", "phone": "",
             "password1": "MotDePasse!2026", "password2": "MotDePasse!2026",
         })
+        self.assertRedirects(r, reverse("verify_email"))
+        code = re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
+        r = self.client.post(reverse("verify_email"), {"code": code})
         self.assertRedirects(r, reverse("tickets:dashboard"))
         client_user = User.objects.get(username="essi")
         self.assertTrue(client_user.is_client)

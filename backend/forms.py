@@ -25,6 +25,24 @@ class SignUpForm(UserCreationForm):
     def save(self, commit=True):
         user = super().save(commit=False)
         user.role = User.Role.CLIENT
+        user.role = User.Role.CLIENT
+        user.email_verified = False  # NOUVEAU : à confirmer par le code envoyé par e-mail
         if commit:
             user.save()
         return user
+
+
+class VerificationCodeForm(forms.Form):
+    """Saisie du code de confirmation reçu par e-mail."""
+
+    code = forms.RegexField(
+        label="Code de confirmation", regex=r"^\d{6}$", max_length=6,
+        error_messages={"invalid": "Le code contient exactement 6 chiffres."},
+        widget=forms.TextInput(attrs={
+            "inputmode": "numeric", "autocomplete": "one-time-code",
+            "pattern": "[0-9]{6}", "placeholder": "123456", "autofocus": True,
+        }),
+    )
+
+    def clean_code(self):
+        return self.cleaned_data["code"].strip()

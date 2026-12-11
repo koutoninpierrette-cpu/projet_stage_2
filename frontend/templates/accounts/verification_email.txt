@@ -1,0 +1,10 @@
+Bonjour {{ user.first_name|default:user.username }},
+
+Votre code de confirmation HelpDesk est : {{ code }}
+
+Saisissez-le sur la page de vérification pour activer votre compte.
+Ce code est valable {{ minutes }} minutes.
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+
+L'équipe support

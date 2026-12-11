@@ -8,6 +8,7 @@ urlpatterns = [
     path("connexion/", views.LoginView.as_view(), name="login"),
     path("deconnexion/", views.LogoutView.as_view(), name="logout"),
     path("inscription/", views.signup, name="signup"),
+     path("verification/", views.verify_email, name="verify_email"),
 
     # Mot de passe oublié (4 étapes)
     path("mot-de-passe/oublie/", views.PasswordResetView.as_view(), name="password_reset"),
