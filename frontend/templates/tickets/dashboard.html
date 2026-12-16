@@ -2,7 +2,10 @@
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
 <header class="page-head">
-  <h1>Bonjour {{ user.first_name|default:user.username }}</h1>
+    <div>
+    <h1>Tableau de bord</h1>
+    <p class="muted page-sub">{% now "l j F Y" %} · {{ user.get_role_display }}</p>
+  </div>
   <a class="btn btn-primary" href="{% url 'tickets:create' %}">Nouveau ticket</a>
 </header>
 

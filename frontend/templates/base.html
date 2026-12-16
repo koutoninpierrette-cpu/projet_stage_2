@@ -3,19 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}HelpDesk{% endblock %} · Support</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>{% block title %}Accueil{% endblock %} · HelpDesk</title>
+  {# Polices système uniquement : l'application fonctionne sur le réseau local, sans Internet. #}
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
 {% if user.is_authenticated %}
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="{% url 'tickets:dashboard' %}">
-      <span class="brand-mark" aria-hidden="true"></span>HelpDesk
-    </a>
-    <nav class="nav">
+<header class="topbar">
+  <div class="topbar-inner">
+        <a class="brand" href="{% url 'tickets:dashboard' %}">HelpDesk</a>
+    <nav class="nav" aria-label="Navigation principale">
       <a href="{% url 'tickets:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Tableau de bord</a>
       <a href="{% url 'tickets:list' %}" class="{% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' %}active{% endif %}">
         {% if user.is_agent %}Mes tickets{% elif user.is_client %}Mes demandes{% else %}Tous les tickets{% endif %}
@@ -24,25 +21,35 @@
       {% if user.is_admin %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
     </nav>
     <div class="me">
-      <div class="me-name">{{ user }}</div>
-      <div class="me-role">{{ user.get_role_display }}</div>
-      <a class="me-link" href="{% url 'password_change' %}">Changer mon mot de passe</a>
+      <span class="me-name">{{ user }}</span>
+      <span class="me-role">{{ user.get_role_display }}</span>
+      <a class="me-link" href="{% url 'password_change' %}">Mot de passe</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-        <button class="link-btn" type="submit">Se déconnecter</button>
+        <button class="link-btn" type="submit">Déconnexion</button>
       </form>
     </div>
-  </aside>
-  <main class="main">
-    {% if messages %}
-      <div class="flash-stack">
-        {% for m in messages %}<div class="flash flash-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
-      </div>
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
-</div>
+  </div>
+</header>
+<main class="main">
+  {% if messages %}
+    <div class="flash-stack">
+      {% for m in messages %}<div class="flash flash-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+    </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">HelpDesk · ADKontact, Lomé · Service informatique</footer>
 {% else %}
 <main class="auth">
+  <aside class="auth-side">
+        <div class="brand brand-light">HelpDesk</div>
+    <div class="auth-side-text">
+      <p class="auth-kicker">Service informatique</p>
+      <h2>Assistance aux clients</h2>
+      <p>Déclarez un problème, suivez son traitement et échangez avec l'agent chargé de votre demande.</p>
+    </div>
+    <p class="auth-side-foot">ADKontact · Lomé, Togo</p>
+  </aside>
   <div class="auth-wrap">
     {% if messages %}
       {% for m in messages %}<div class="flash flash-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}

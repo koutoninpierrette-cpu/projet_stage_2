@@ -34,7 +34,7 @@ class Command(BaseCommand):
                 u.save()
             return u
 
-        admin = user("admin", "Admin", "Système", User.Role.ADMIN,  # MODIFIÉ
+        admin = user("admin", "Admin", "Système", User.Role.ADMIN,
                      is_staff=True, is_superuser=True)
         sup = user("superviseur", "Afi", "Mensah", User.Role.SUPERVISOR)
         kofi = user("kofi", "Kofi", "Agbeko", User.Role.AGENT)
@@ -43,12 +43,18 @@ class Command(BaseCommand):
         c1 = user("client1", "Essi", "Kpodar", User.Role.CLIENT)
         c2 = user("client2", "Komi", "Adjo", User.Role.CLIENT)
 
+        # Catégories adaptées à l'activité d'ADKontact (relation client et services numériques)
         cats = {}
-        for name, agents in [("Réseau et internet", [kofi]),
-                             ("Logiciels", [ama, yao]),
-                             ("Matériel", [yao]),
-                             ("Facturation", [ama])]:
-            cat, _ = Category.objects.get_or_create(name=name)
+        for name, description, agents in [
+            ("Assistance technique", "Application ou service numérique en panne, message d'erreur.", [kofi]),
+            ("Site web et hébergement", "Site inaccessible, mise à jour, nom de domaine.", [ama]),
+            ("Messagerie et comptes d'accès", "Mot de passe, compte bloqué, e-mail professionnel.", [yao]),
+            ("Centre d'appels et relation client", "Campagnes d'appels, standard téléphonique, SMS.", [kofi]),
+            ("Facturation et contrat", "Facture, devis, abonnement.", [ama]),
+            ("Demande d'information", "Question sur une offre ou un service.", [yao]),
+            ("Réclamation", "Insatisfaction sur un service rendu (attribuée par le superviseur).", []),
+        ]:
+            cat, _ = Category.objects.get_or_create(name=name, defaults={"description": description})
             cat.agents.set(agents)
             cats[name] = cat
 
@@ -57,11 +63,11 @@ class Command(BaseCommand):
         else:
             now = timezone.now()
             samples = [
-                (c1, "Plus d'accès internet au 2e étage", "Réseau et internet", "HIGH", "HIGH", 3),
-                (c2, "Facture de novembre en double", "Facturation", "LOW", "MEDIUM", 30),
-                (c1, "Imprimante du secrétariat bloquée", "Matériel", "MEDIUM", "MEDIUM", 80),
-                (c2, "Erreur à l'ouverture du logiciel de paie", "Logiciels", "MEDIUM", "HIGH", 20),
-                (c1, "Demande d'installation de LibreOffice", "Logiciels", "LOW", "LOW", 2),
+                (c1, "Le site de l'entreprise ne s'affiche plus", "Site web et hébergement", "HIGH", "HIGH", 3),
+                (c2, "Facture de novembre en double", "Facturation et contrat", "LOW", "MEDIUM", 30),
+                (c1, "Compte de messagerie bloqué", "Messagerie et comptes d'accès", "MEDIUM", "MEDIUM", 80),
+                (c2, "Les appels entrants ne sont plus transférés", "Centre d'appels et relation client", "MEDIUM", "HIGH", 20),
+                (c1, "Informations sur l'offre d'hébergement", "Demande d'information", "LOW", "LOW", 2),
             ]
             for client, title, cat, impact, urgency, hours_ago in samples:
                 t = workflow.create_ticket(
@@ -78,9 +84,9 @@ class Command(BaseCommand):
                 )
                 t.interventions.update(created_at=now - shift)
 
-            t = Ticket.objects.get(title__startswith="Demande d'installation")
+            t = Ticket.objects.get(title__startswith="Informations sur l'offre")
             workflow.change_status(t, Ticket.Status.IN_PROGRESS, t.agent, "Pris en charge.")
-            workflow.change_status(t, Ticket.Status.RESOLVED, t.agent, "Logiciel installé.")
+            workflow.change_status(t, Ticket.Status.RESOLVED, t.agent, "Brochure et tarifs envoyés au client.")
 
         self.stdout.write(self.style.SUCCESS(
             f"Données créées. Mot de passe de tous les comptes : {PASSWORD}\n"

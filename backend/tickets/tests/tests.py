@@ -7,7 +7,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import EmailVerificationCode
+from backend.models import EmailVerificationCode
+
+User = get_user_model()
 
 class EmailVerificationTests(TestCase):
     """Confirmation de l'e-mail par code avant la première connexion d'un client."""

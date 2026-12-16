@@ -3,13 +3,14 @@ import re
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.test import TestCase
+from django.urls import reverse
 
-from backend.tickets.models import Category, Intervention, Ticket  # MODIFIÉ
-from backend.tickets.services import workflow  # MODIFIÉ
+from backend.tickets.models import Category, Intervention, Ticket
+from backend.tickets.services import workflow
 
 User = get_user_model()
 S = Ticket.Status
-
 
 class EndToEndTests(TestCase):
     def setUp(self):

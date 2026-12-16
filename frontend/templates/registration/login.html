@@ -4,7 +4,7 @@
 <div class="auth-card">
   <a class="brand" href="{% url 'login' %}"><span class="brand-mark" aria-hidden="true"></span>HelpDesk</a>
   <h1>Connexion</h1>
-  <p class="muted">Suivez vos demandes d'assistance et leurs délais de traitement.</p>
+    <p class="muted">Utilisez l'identifiant fourni à l'inscription.</p>
   {% if form.errors %}<div class="flash flash-error">Identifiant ou mot de passe incorrect.</div>{% endif %}
   <form method="post">{% csrf_token %}
     <label for="id_username">Identifiant</label>
