@@ -18,7 +18,11 @@
         {% if user.is_agent %}Mes tickets{% elif user.is_client %}Mes demandes{% else %}Tous les tickets{% endif %}
       </a>
       <a href="{% url 'tickets:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">Nouveau ticket</a>
-      {% if user.is_admin %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+                  {% if user.is_admin %}
+        <a href="{% url 'tickets:categories' %}" class="{% if 'categor' in request.resolver_match.url_name %}active{% endif %}">Catégories</a>
+        <a href="{% url 'tickets:users' %}" class="{% if 'user' in request.resolver_match.url_name %}active{% endif %}">Utilisateurs</a>
+        <a href="{% url 'admin:index' %}">Administration</a>
+      {% endif %}
     </nav>
     <div class="me">
       <span class="me-name">{{ user }}</span>

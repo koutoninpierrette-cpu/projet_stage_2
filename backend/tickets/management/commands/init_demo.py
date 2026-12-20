@@ -43,37 +43,30 @@ class Command(BaseCommand):
         c1 = user("client1", "Essi", "Kpodar", User.Role.CLIENT)
         c2 = user("client2", "Komi", "Adjo", User.Role.CLIENT)
 
-        # Catégories adaptées à l'activité d'ADKontact (relation client et services numériques)
-        cats = {}
-        for name, description, agents in [
-            ("Assistance technique", "Application ou service numérique en panne, message d'erreur.", [kofi]),
-            ("Site web et hébergement", "Site inaccessible, mise à jour, nom de domaine.", [ama]),
-            ("Messagerie et comptes d'accès", "Mot de passe, compte bloqué, e-mail professionnel.", [yao]),
-            ("Centre d'appels et relation client", "Campagnes d'appels, standard téléphonique, SMS.", [kofi]),
-            ("Facturation et contrat", "Facture, devis, abonnement.", [ama]),
-            ("Demande d'information", "Question sur une offre ou un service.", [yao]),
-            ("Réclamation", "Insatisfaction sur un service rendu (attribuée par le superviseur).", []),
-        ]:
-            cat, _ = Category.objects.get_or_create(name=name, defaults={"description": description})
-            cat.agents.set(agents)
-            cats[name] = cat
+        
 
         if Ticket.objects.exists():
+         if Ticket.objects.exists():
             self.stdout.write("Des tickets existent déjà : création des exemples ignorée.")
+        elif not categories:
+            self.stdout.write(self.style.WARNING(
+                "Aucune catégorie : tickets d'exemple non créés. Connectez-vous en administrateur, "
+                "créez vos catégories (menu « Catégories »), puis relancez cette commande."))
         else:
             now = timezone.now()
             samples = [
-                (c1, "Le site de l'entreprise ne s'affiche plus", "Site web et hébergement", "HIGH", "HIGH", 3),
-                (c2, "Facture de novembre en double", "Facturation et contrat", "LOW", "MEDIUM", 30),
-                (c1, "Compte de messagerie bloqué", "Messagerie et comptes d'accès", "MEDIUM", "MEDIUM", 80),
-                (c2, "Les appels entrants ne sont plus transférés", "Centre d'appels et relation client", "MEDIUM", "HIGH", 20),
-                (c1, "Informations sur l'offre d'hébergement", "Demande d'information", "LOW", "LOW", 2),
+                (c1, "Le site de l'entreprise ne s'affiche plus", "HIGH", "HIGH", 3),
+                (c2, "Facture de novembre en double", "LOW", "MEDIUM", 30),
+                (c1, "Compte de messagerie bloqué", "MEDIUM", "MEDIUM", 80),
+                (c2, "Les appels entrants ne sont plus transférés", "MEDIUM", "HIGH", 20),
+                (c1, "Informations sur l'offre d'hébergement", "LOW", "LOW", 2),
             ]
-            for client, title, cat, impact, urgency, hours_ago in samples:
+            for i, (client, title, impact, urgency, hours_ago) in enumerate(samples):
+                # Les exemples sont répartis sur les catégories créées par l'administrateur.
+                cat = categories[i % len(categories)]
                 t = workflow.create_ticket(
-                    client=client, title=title, category=cats[cat], impact=impact,
-                    urgency=urgency,
-                    description=f"{title}. Merci de traiter cette demande rapidement.",
+                    client=client, title=title, category=cat, impact=impact,
+
                 )
                 # On antidate pour rendre la démonstration des SLA parlante.
                 shift = timedelta(hours=hours_ago)
@@ -83,6 +76,11 @@ class Command(BaseCommand):
                     resolution_due=t.resolution_due - shift,
                 )
                 t.interventions.update(created_at=now - shift)
+
+                            # MODIFIÉ : plus d'attribution automatique. Pour la démonstration, le superviseur
+            # attribue 3 tickets ; les 2 plus anciens restent « à attribuer ».
+            for t in Ticket.objects.order_by("created_at")[2:]:
+                workflow.assign(t, workflow.pick_agent(t), by=sup)
 
             t = Ticket.objects.get(title__startswith="Informations sur l'offre")
             workflow.change_status(t, Ticket.Status.IN_PROGRESS, t.agent, "Pris en charge.")

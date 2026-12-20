@@ -2,6 +2,8 @@
 Règles métier du cycle de vie d'un ticket.
 Toute modification passe par ces fonctions, qui enregistrent l'historique.
 """
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -53,7 +55,7 @@ def allowed_transitions(ticket, user):
 
 
 @transaction.atomic
-def create_ticket(*, client, title, description, category, impact, urgency, auto_assign=True):
+def create_ticket(*, client, title, description, category, impact, urgency, auto_assign=None):
     ticket = Ticket.objects.create(
         client=client,
         title=title,
@@ -64,8 +66,17 @@ def create_ticket(*, client, title, description, category, impact, urgency, auto
         priority=compute_priority(impact, urgency),
     )
     log(ticket, client, Intervention.Action.CREATED, new=ticket.get_priority_display())
+    # MODIFIÉ : par défaut, le ticket reste en attente d'attribution par un superviseur
+    # (réglage TICKETS_AUTO_ASSIGN dans config/settings.py).
+    if auto_assign is None:
+        auto_assign = settings.TICKETS_AUTO_ASSIGN
     if auto_assign:
         agent = pick_agent(ticket)
+        """Agent compétent ayant le moins de tickets ouverts.
+
+    Utilisé pour l'attribution automatique (si elle est activée) et, sinon,
+    pour SUGGÉRER un agent au superviseur dans le formulaire d'attribution.
+    """
         if agent:
             assign(ticket, agent, by=None)
     return ticket

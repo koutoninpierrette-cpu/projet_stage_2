@@ -153,3 +153,10 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "HelpDesk <helpdesk@ex
 # --- Paramètres métier du SLA -------------------------------------------
 # Seuil (en %) à partir duquel un ticket est considéré "à risque".
 SLA_AT_RISK_THRESHOLD = 0.75
+
+
+# --- Attribution des tickets ----------------------------------------------
+# False : un nouveau ticket reste « Nouveau » (en attente) jusqu'à ce qu'un
+# superviseur ou un administrateur choisisse l'agent. True : attribution automatique
+# à l'agent compétent le moins chargé, dès la création.
+TICKETS_AUTO_ASSIGN = False

@@ -236,3 +236,34 @@ table.tickets { width: 100%; border-collapse: collapse; background: var(--surfac
 .btn-link { background: none; border: 0; padding: 0; font: inherit; color: var(--lagoon);
   text-decoration: underline; cursor: pointer; }
 .btn-link:hover, .btn-link:focus-visible { text-decoration: none; }
+
+
+
+/* Gestion des catégories (administrateur) */
+.form-narrow { max-width: 640px; }
+.label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .25rem; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .3rem .75rem;
+  border: 1px solid var(--line); border-radius: var(--radius-s); padding: .6rem .75rem; background: #fff; }
+.actions { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.actions form { margin: 0; }
+/* Petit bouton (ex. « Attribuer » dans la liste des tickets à attribuer) */
+.btn-small { padding: .3rem .7rem; font-size: .85rem; }
+.btn-danger { color: var(--breach); border-color: var(--breach); }
+.btn-danger:hover { background: var(--breach); color: #fff; }
+
+
+/* Administration : utilisateurs et suppressions */
+.form-narrow { max-width: 640px; }
+.actions { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.actions form { margin: 0; }
+.btn-danger { color: var(--breach); border-color: var(--breach); }
+.btn-danger:hover { background: var(--breach); color: #fff; }
+.btn-danger-solid { background: var(--breach); border-color: var(--breach); color: #fff; }
+.btn-danger-solid:hover { filter: brightness(.9); color: #fff; }
+.danger-zone { border-color: #E9B4AE; }
+.filters-inline { margin-bottom: .75rem; max-width: 240px; }
+.journal-row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0;
+  border-bottom: 1px solid var(--line); }
+.journal-row:last-child { border-bottom: 0; }
+.journal-row > div:last-child { text-align: right; white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

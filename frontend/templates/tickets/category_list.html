@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Catégories{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Catégories</h1>
+    <p class="muted page-sub">Les catégories proposées aux clients quand ils créent un ticket.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'tickets:category_create' %}">Nouvelle catégorie</a>
+</header>
+<div class="panel table-wrap">
+  <table class="tickets">
+    <thead>
+      <tr><th>Catégorie</th><th>Agents compétents</th><th>Tickets</th><th>État</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for c in categories %}
+      <tr>
+        <td><a class="title-link" href="{% url 'tickets:category_edit' c.pk %}"><strong>{{ c.name }}</strong></a>
+          {% if c.description %}<div class="muted small">{{ c.description }}</div>{% endif %}</td>
+        <td>{% for a in c.agents.all %}{{ a.get_full_name|default:a.username }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Tous les agents</span>{% endfor %}</td>
+        <td>{{ c.total }}{% if c.open_count %} <span class="muted small">({{ c.open_count }} ouvert{{ c.open_count|pluralize }})</span>{% endif %}</td>
+        <td>{% if c.is_active %}<span class="status status-resolved">Active</span>{% else %}<span class="status">Désactivée</span>{% endif %}</td>
+        <td><div class="actions">
+          <a class="btn btn-small" href="{% url 'tickets:category_edit' c.pk %}">Modifier</a>
+          <form method="post" action="{% url 'tickets:category_toggle' c.pk %}">{% csrf_token %}
+            <button class="btn btn-small" type="submit">{% if c.is_active %}Désactiver{% else %}Réactiver{% endif %}</button>
+          </form>
+          {% if not c.total %}
+          <form method="post" action="{% url 'tickets:category_delete' c.pk %}"
+                onsubmit="return confirm('Supprimer définitivement la catégorie « {{ c.name|escapejs }} » ?');">{% csrf_token %}
+            <button class="btn btn-small btn-danger" type="submit">Supprimer</button>
+          </form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="empty">Aucune catégorie. Créez la première avec « Nouvelle catégorie ».</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted small">Une catégorie qui a déjà des tickets ne peut pas être supprimée : désactivez-la pour ne plus la proposer, son historique est conservé.</p>
+{% endblock %}

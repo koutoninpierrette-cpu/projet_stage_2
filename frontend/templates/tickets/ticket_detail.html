@@ -90,6 +90,15 @@
       </form>
     </section>
     {% endif %}
+
+
+        {% if user.is_admin %}
+    <section class="panel danger-zone">
+      <h2>Zone administrateur</h2>
+      <p class="muted small">Supprime le ticket et son historique. Une trace est gardée dans le journal.</p>
+      <a class="btn btn-small btn-danger" href="{% url 'tickets:ticket_delete' ticket.pk %}">Supprimer ce ticket</a>
+    </section>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

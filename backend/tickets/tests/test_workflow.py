@@ -25,6 +25,9 @@ class BaseCase(TestCase):
         self.cat.agents.add(self.agent2)
 
     def new_ticket(self, impact="MEDIUM", urgency="MEDIUM", **kw):
+        # MODIFIÉ : ces tests vérifient le traitement d'un ticket déjà attribué,
+        # on demande donc explicitement l'attribution automatique.
+        kw.setdefault("auto_assign", True)
         return workflow.create_ticket(client=self.client_user, title="Test", description="d",
                                       category=self.cat, impact=impact, urgency=urgency, **kw)
 
@@ -58,7 +61,46 @@ class AssignmentTests(BaseCase):
             workflow.assign(t, self.agent1, by=self.agent2)
         workflow.assign(t, self.agent1, by=self.sup)
         self.assertEqual(t.agent, self.agent1)
+class WaitingForSupervisorTests(BaseCase):
+    """NOUVEAU : par défaut, un ticket attend qu'un superviseur lui attribue un agent."""
 
+    def test_new_ticket_waits_for_supervisor(self):
+        t = self.new_ticket(auto_assign=None)  # réglage par défaut (TICKETS_AUTO_ASSIGN = False)
+        self.assertIsNone(t.agent)
+        self.assertEqual(t.status, S.NEW)
+        self.assertFalse(t.interventions.filter(action=Intervention.Action.ASSIGNED).exists())
+
+    def test_supervisor_assigns_then_ticket_is_assigned(self):
+        t = self.new_ticket(auto_assign=None)
+        workflow.assign(t, self.agent1, by=self.sup)
+        self.assertEqual(t.agent, self.agent1)
+        self.assertEqual(t.status, S.ASSIGNED)
+
+    def test_admin_can_assign_too(self):
+        admin = User.objects.create_user("adm", password="x", role=User.Role.ADMIN)
+        t = self.new_ticket(auto_assign=None)
+        workflow.assign(t, self.agent1, by=admin)
+        self.assertEqual(t.agent, self.agent1)
+
+    def test_agent_cannot_take_unassigned_ticket(self):
+        t = self.new_ticket(auto_assign=None)
+        with self.assertRaises(PermissionDenied):
+            workflow.assign(t, self.agent1, by=self.agent1)
+        self.assertEqual(workflow.allowed_transitions(t, self.agent1), [])
+
+    def test_assign_form_suggests_competent_agent(self):
+        from backend.tickets.forms import AssignForm
+        t = self.new_ticket(auto_assign=None)
+        form = AssignForm(ticket=t)
+        self.assertEqual(form.fields["agent"].initial, self.agent2.pk)  # agent2 est compétent
+        self.assertIn("Agent suggéré", form.fields["agent"].help_text)
+
+    def test_dashboard_lists_tickets_to_assign(self):
+        t = self.new_ticket(auto_assign=None)
+        self.client.force_login(self.sup)
+        r = self.client.get(reverse("tickets:dashboard"))
+        self.assertContains(r, "À attribuer (1)")
+        self.assertContains(r, t.reference)
 
 class StatusAndSLATests(BaseCase):
     def test_invalid_transition_refused(self):

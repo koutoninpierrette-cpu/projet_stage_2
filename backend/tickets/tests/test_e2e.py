@@ -42,10 +42,13 @@ class EndToEndTests(TestCase):
         })
         ticket = Ticket.objects.get()
         self.assertRedirects(r, reverse("tickets:detail", args=[ticket.pk]))
-        self.assertEqual(ticket.agent, self.agent)
-        self.assertEqual(ticket.status, S.ASSIGNED)
+               # MODIFIÉ : le ticket attend qu'un superviseur lui attribue un agent
+        self.assertIsNone(ticket.agent)
+        self.assertEqual(ticket.status, S.NEW)
         self.assertEqual(ticket.priority, "CRITICAL")
         self.client.post(reverse("logout"))
+
+        # 3. Le superviseur attribue le ticket
 
         # 3. Le superviseur réattribue
         self.client.force_login(self.sup)

@@ -1,6 +1,6 @@
 from django.urls import path
-
-from . import views
+from . import views, views_admin
+from . import views, views_categories
 
 app_name = "tickets"
 
@@ -13,4 +13,17 @@ urlpatterns = [
     path("tickets/<int:pk>/statut/", views.ticket_status, name="status"),
     path("tickets/<int:pk>/attribuer/", views.ticket_assign, name="assign"),
     path("tickets/<int:pk>/priorite/", views.ticket_priority, name="priority"),
+
+        # NOUVEAU : gestion des catégories (administrateur)
+    path("categories/", views_categories.category_list, name="categories"),
+    path("categories/nouvelle/", views_categories.category_create, name="category_create"),
+    path("categories/<int:pk>/modifier/", views_categories.category_edit, name="category_edit"),
+    path("categories/<int:pk>/activer/", views_categories.category_toggle, name="category_toggle"),
+    path("categories/<int:pk>/supprimer/", views_categories.category_delete, name="category_delete"),
+
+        # NOUVEAU : administration (suppressions, utilisateurs)
+    path("tickets/<int:pk>/supprimer/", views_admin.ticket_delete, name="ticket_delete"),
+    path("utilisateurs/", views_admin.user_list, name="users"),
+    path("utilisateurs/<int:pk>/activer/", views_admin.user_toggle, name="user_toggle"),
+    path("utilisateurs/<int:pk>/supprimer/", views_admin.user_delete, name="user_delete"),
 ]

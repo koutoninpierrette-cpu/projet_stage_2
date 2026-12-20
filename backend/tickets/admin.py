@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import Category, Intervention, SLAPolicy, Ticket
+from .models import Category, DeletionLog, Intervention, SLAPolicy, Ticket
 
 
 class InterventionInline(admin.TabularInline):
@@ -24,10 +25,17 @@ class TicketAdmin(admin.ModelAdmin):
                        "first_response_at", "resolved_at", "closed_at", "total_paused")
     inlines = [InterventionInline]
 
+    
+    def has_delete_permission(self, request, obj=None):
+        # MODIFIÉ : la suppression passe par l'application (bouton « Supprimer ce ticket »),
+        # qui garde une trace dans le journal des suppressions.
+        return False
+
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ("name",)
+    list_display = ("name", "is_active")
+    list_filter = ("is_active",)
     filter_horizontal = ("agents",)
 
 
@@ -40,6 +48,23 @@ class SLAPolicyAdmin(admin.ModelAdmin):
 class InterventionAdmin(admin.ModelAdmin):
     list_display = ("ticket", "action", "author", "created_at")
     list_filter = ("action",)
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DeletionLog)
+class DeletionLogAdmin(admin.ModelAdmin):
+    """NOUVEAU : journal des suppressions, en lecture seule."""
+    list_display = ("created_at", "kind", "label", "deleted_by_name")
+    list_filter = ("kind",)
+    readonly_fields = ("kind", "label", "details", "deleted_by", "deleted_by_name", "created_at")
+
+    def has_add_permission(self, request):
+        return False
 
     def has_change_permission(self, request, obj=None):
         return False

@@ -57,6 +57,9 @@ def dashboard(request):
         "status_rows": [(s, by_status.get(s.value, 0)) for s in Ticket.Status],
         "priority_rows": [(p, by_priority.get(p.value, 0)) for p in Priority],
         "watchlist": watchlist[:8],
+                # NOUVEAU : tickets en attente d'attribution, les plus anciens d'abord (superviseur)
+        "to_assign": sorted((t for t in open_tickets if t.agent_id is None),
+                            key=lambda t: t.created_at)[:8] if request.user.is_supervisor else [],
         "recent": tickets[:6],
     }
     return render(request, "tickets/dashboard.html", context)
@@ -90,9 +93,13 @@ def ticket_create(request):
     if request.method == "POST":
         form = TicketCreateForm(request.POST)
         if form.is_valid():
-            ticket = workflow.create_ticket(client=request.user, **form.cleaned_data)
-            messages.success(request, f"Ticket {ticket.reference} créé.")
-            return redirect("tickets:detail", pk=ticket.pk)
+                        ticket = workflow.create_ticket(client=request.user, **form.cleaned_data)
+        if ticket.agent_id:
+                messages.success(request, f"Ticket {ticket.reference} créé.")
+        else:
+                messages.success(request, f"Ticket {ticket.reference} créé. Il sera attribué "
+                                          "à un agent par le superviseur.")
+        return redirect("tickets:detail", pk=ticket.pk)
     else:
         form = TicketCreateForm()
     return render(request, "tickets/ticket_form.html", {"form": form})
@@ -112,7 +119,7 @@ def ticket_detail(request, pk):
         "can_handle": can_handle,
         "comment_form": CommentForm(),
         "status_form": StatusForm(choices=transitions) if transitions else None,
-        "assign_form": AssignForm(initial={"agent": ticket.agent})
+        "assign_form": AssignForm(ticket=ticket)
         if request.user.is_supervisor and ticket.is_open else None,
         "priority_form": PriorityForm(initial={"priority": ticket.priority})
         if can_handle and ticket.is_open else None,

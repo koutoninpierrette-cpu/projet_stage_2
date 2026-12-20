@@ -58,6 +58,10 @@ class Category(models.Model):
         help_text="Agents compétents pour cette catégorie (attribution automatique).",
     )
 
+        # NOUVEAU : une catégorie désactivée n'est plus proposée aux clients,
+    # mais ses anciens tickets la gardent (on ne perd aucun historique).
+    is_active = models.BooleanField("active", default=True)
+
     class Meta:
         verbose_name = "catégorie"
         ordering = ["name"]
@@ -251,3 +255,39 @@ class Intervention(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("L'historique ne peut pas être supprimé.")
+
+
+class DeletionLog(models.Model):
+    """NOUVEAU : journal des suppressions faites par l'administrateur.
+
+    Supprimer un ticket efface aussi son historique : ce journal garde une trace
+    (quoi, qui, quand) qui ne peut être ni modifiée ni supprimée.
+    """
+
+    class Kind(models.TextChoices):
+        TICKET = "TICKET", "Ticket"
+        USER = "USER", "Utilisateur"
+
+    kind = models.CharField("type", max_length=10, choices=Kind.choices)
+    label = models.CharField("élément supprimé", max_length=200)
+    details = models.TextField("détails", blank=True)
+    deleted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, verbose_name="supprimé par")
+    deleted_by_name = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField("date", default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "suppression"
+        verbose_name_plural = "journal des suppressions"
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.label}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Le journal des suppressions ne peut pas être modifié.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Le journal des suppressions ne peut pas être supprimé.")
