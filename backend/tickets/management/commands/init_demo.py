@@ -43,10 +43,8 @@ class Command(BaseCommand):
         c1 = user("client1", "Essi", "Kpodar", User.Role.CLIENT)
         c2 = user("client2", "Komi", "Adjo", User.Role.CLIENT)
 
-        
-
+        categories = list(Category.objects.filter(is_active=True))
         if Ticket.objects.exists():
-         if Ticket.objects.exists():
             self.stdout.write("Des tickets existent déjà : création des exemples ignorée.")
         elif not categories:
             self.stdout.write(self.style.WARNING(
@@ -66,7 +64,7 @@ class Command(BaseCommand):
                 cat = categories[i % len(categories)]
                 t = workflow.create_ticket(
                     client=client, title=title, category=cat, impact=impact,
-
+                    urgency=urgency, description=title,
                 )
                 # On antidate pour rendre la démonstration des SLA parlante.
                 shift = timedelta(hours=hours_ago)
@@ -77,7 +75,7 @@ class Command(BaseCommand):
                 )
                 t.interventions.update(created_at=now - shift)
 
-                            # MODIFIÉ : plus d'attribution automatique. Pour la démonstration, le superviseur
+            # MODIFIÉ : plus d'attribution automatique. Pour la démonstration, le superviseur
             # attribue 3 tickets ; les 2 plus anciens restent « à attribuer ».
             for t in Ticket.objects.order_by("created_at")[2:]:
                 workflow.assign(t, workflow.pick_agent(t), by=sup)
