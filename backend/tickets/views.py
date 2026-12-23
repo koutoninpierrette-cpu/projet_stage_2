@@ -6,10 +6,11 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import (AssignForm, CommentForm, PriorityForm, StatusForm,
+from .forms import (AssignForm, CommentForm, MergeForm, PriorityForm, StatusForm,
                     TicketCreateForm, TicketFilterForm)
 from .models import Priority, SLAPolicy, Ticket
 from .services import workflow
+from .services.merge import merge_candidates
 
 
 def visible_tickets(user):
@@ -109,16 +110,25 @@ def ticket_create(request):
 @login_required
 def ticket_detail(request, pk):
     ticket = get_ticket_for(request.user, pk)
-        # Ouvrir le ticket marque ses notifications comme lues.
+    # Ouvrir le ticket marque ses notifications comme lues.
     request.user.notifications.filter(ticket=ticket, is_read=False).update(is_read=True)
     history = ticket.interventions.select_related("author")
     if not request.user.is_staff_member:
         history = history.filter(is_internal=False)
     transitions = workflow.allowed_transitions(ticket, request.user)
     can_handle = workflow.can_handle(ticket, request.user)
+    # Fusion : proposée seulement s'il existe un autre ticket ouvert à choisir.
+    candidates = (merge_candidates(ticket, request.user)
+                  if can_handle and ticket.is_open else Ticket.objects.none())
+    merged_into = ticket.merged_into
     context = {
         "ticket": ticket,
         "history": history,
+        "merge_form": MergeForm(queryset=candidates) if candidates.exists() else None,
+        "merged_tickets": ticket.merged_tickets.select_related("client") if can_handle else [],
+        "merged_into": merged_into,
+        "can_open_main": merged_into is not None
+        and visible_tickets(request.user).filter(pk=merged_into.pk).exists(),
         "can_handle": can_handle,
         "comment_form": CommentForm(),
         "status_form": StatusForm(choices=transitions) if transitions else None,
@@ -128,8 +138,6 @@ def ticket_detail(request, pk):
         if can_handle and ticket.is_open else None,
     }
     return render(request, "tickets/ticket_detail.html", context)
-
-
 def _run(request, ticket, action, success_message):
     try:
         action()

@@ -13,6 +13,15 @@
   </div>
 </header>
 
+
+{% if merged_into %}
+<p class="flash">
+  {% if can_open_main %}Ce ticket a été fusionné dans
+  <a href="{% url 'tickets:detail' merged_into.pk %}">{{ merged_into.reference }} – {{ merged_into.title }}</a>.
+  {% else %}Cette demande a été regroupée avec une autre portant sur le même problème.{% endif %}
+</p>
+{% endif %}
+
 <div class="detail">
   <div class="detail-main">
     <section class="panel">
@@ -100,6 +109,28 @@
       <form method="post" action="{% url 'tickets:priority' ticket.pk %}">{% csrf_token %}
         {% include "tickets/_form_fields.html" with form=priority_form %}
         <button class="btn" type="submit">Modifier la priorité</button>
+      </form>
+    </section>
+    {% endif %}
+
+        {% if merged_tickets %}
+    <section class="panel">
+      <h2>Tickets fusionnés ici</h2>
+      <ul class="merged-list">
+        {% for t in merged_tickets %}
+        <li><a href="{% url 'tickets:detail' t.pk %}">{{ t.reference }}</a> {{ t.title }} <span class="muted small">({{ t.client }})</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if merge_form %}
+    <section class="panel">
+      <h2>Fusionner</h2>
+      <p class="muted small">Si un autre ticket porte sur le même problème, ce ticket-ci sera fermé et relié au ticket choisi. Le rouvrir annule la fusion.</p>
+      <form method="post" action="{% url 'tickets:merge' ticket.pk %}">{% csrf_token %}
+        {% include "tickets/_form_fields.html" with form=merge_form %}
+        <button class="btn" type="submit">Fusionner dans ce ticket</button>
       </form>
     </section>
     {% endif %}

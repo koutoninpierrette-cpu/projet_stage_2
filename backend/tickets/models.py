@@ -203,6 +203,7 @@ class Intervention(models.Model):
         STATUS = "STATUS", "Changement de statut"
         PRIORITY = "PRIORITY", "Changement de priorité"
         COMMENT = "COMMENT", "Commentaire"
+        MERGED = "MERGED", "Fusion"
         SLA_AT_RISK = "SLA_AT_RISK", "SLA à risque"
         SLA_BREACH = "SLA_BREACH", "SLA dépassé"
 
@@ -270,6 +271,12 @@ class DeletionLog(models.Model):
                                    null=True, blank=True, verbose_name="supprimé par")
     deleted_by_name = models.CharField(max_length=150, blank=True)
     created_at = models.DateTimeField("date", default=timezone.now, editable=False)
+
+        # Doublon : ticket principal dans lequel celui-ci a été fusionné.
+    merged_into = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, editable=False,
+        related_name="merged_tickets", verbose_name="fusionné dans"
+    )
 
     class Meta:
         ordering = ["-created_at"]

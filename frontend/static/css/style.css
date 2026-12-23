@@ -286,3 +286,8 @@ table.tickets { width: 100%; border-collapse: collapse; background: var(--surfac
   border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius-m);
   box-shadow: 0 4px 16px rgba(28, 43, 51, .18); text-decoration: none; }
 .toast span { display: block; color: var(--ink-soft); font-size: .85rem; }
+
+/* Fusion de tickets */
+.merged-list { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
+.merged-list li + li { margin-top: .35rem; }
+.detail-side select { max-width: 100%; }

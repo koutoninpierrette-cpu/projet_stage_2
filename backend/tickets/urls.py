@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_admin, views_categories, views_notifications
+from . import views, views_admin, views_categories, views_merge, views_notifications
 
 app_name = "tickets"
 
@@ -12,6 +12,7 @@ urlpatterns = [
     path("tickets/<int:pk>/statut/", views.ticket_status, name="status"),
     path("tickets/<int:pk>/attribuer/", views.ticket_assign, name="assign"),
     path("tickets/<int:pk>/priorite/", views.ticket_priority, name="priority"),
+    path("tickets/<int:pk>/fusionner/", views_merge.ticket_merge, name="merge"),
         # Notifications
     path("notifications/", views_notifications.notification_list, name="notifications"),
     path("notifications/tout-lire/", views_notifications.notifications_read_all,

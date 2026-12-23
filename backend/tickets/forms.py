@@ -81,6 +81,16 @@ class PriorityForm(forms.Form):
     priority = forms.ChoiceField(label="Priorité", choices=Priority.choices)
     comment = forms.CharField(label="Justification", required=False)
 
+class MergeForm(forms.Form):
+    """Choix du ticket principal dans lequel fusionner le ticket affiché."""
+    main = forms.ModelChoiceField(label="Ticket à conserver", queryset=Ticket.objects.none(),
+                                  empty_label="Choisir un ticket…")
+
+    def __init__(self, *args, queryset, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["main"].queryset = queryset
+        self.fields["main"].label_from_instance = (
+            lambda t: f"{t.reference} – {t.title[:60]} ({t.client})")
 
 class TicketFilterForm(forms.Form):
     q = forms.CharField(label="Recherche", required=False, widget=forms.TextInput(

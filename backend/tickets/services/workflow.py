@@ -117,8 +117,8 @@ def assign(ticket, agent, by):
     ticket.save()
     note = "Attribution automatique" if by is None else ""
     log(ticket, by, Intervention.Action.ASSIGNED, old=old or "—", new=agent, comment=note)
+    ticket.merged_tickets.update(agent=agent)  # les doublons suivent le ticket principal
     return ticket
-
 
 @transaction.atomic
 def change_status(ticket, new_status, by, comment=""):
@@ -152,6 +152,7 @@ def _apply_status(ticket, new_status, by, comment=""):
             ticket.resolution_due += now - stopped_at
         ticket.resolved_at = None
         ticket.closed_at = None
+        ticket.merged_into = None  # rouvrir un doublon annule la fusion
 
     if new_status == S.WAITING:
         ticket.paused_at = now
@@ -168,8 +169,12 @@ def _apply_status(ticket, new_status, by, comment=""):
     ticket.save()
     log(ticket, by, Intervention.Action.STATUS, old=old_label,
         new=ticket.get_status_display(), comment=comment)
+    if new_status == S.RESOLVED:
+        # Les clients des tickets fusionnés sont informés dans leur propre ticket.
+        for duplicate in ticket.merged_tickets.all():
+            log(duplicate, by, Intervention.Action.COMMENT,
+                comment="Le problème a été résolu. S'il persiste chez vous, rouvrez ce ticket.")
     return ticket
-
 
 @transaction.atomic
 def change_priority(ticket, new_priority, by, comment=""):
