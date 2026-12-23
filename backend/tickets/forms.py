@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 
-from .models import Category, Level, Priority, Ticket
+from .models import Category, Priority, Ticket
 
 User = get_user_model()
 
@@ -16,13 +16,10 @@ class TicketCreateForm(forms.Form):
         label="Description", widget=forms.Textarea(attrs={"rows": 6}),
         help_text="Décrivez le problème, les messages d'erreur et ce que vous avez déjà essayé.",
     )
-    impact = forms.ChoiceField(
-        label="Qui est touché ?", choices=Level.choices, initial=Level.MEDIUM,
-        help_text="Élevé : toute l'entreprise · Moyen : un service · Faible : une personne",
-    )
-    urgency = forms.ChoiceField(
-        label="Êtes-vous bloqué ?", choices=Level.choices, initial=Level.MEDIUM,
-        help_text="Élevé : travail impossible · Moyen : gênant · Faible : peut attendre",
+    priority = forms.ChoiceField(
+        label="Priorité", choices=Priority.choices, initial=Priority.MEDIUM,
+        help_text="Critique : travail impossible pour tous · Haute : travail très perturbé · "
+                  "Moyenne : gênant · Basse : peut attendre",
     )
 
 

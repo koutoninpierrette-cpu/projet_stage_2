@@ -14,25 +14,7 @@ class Priority(models.TextChoices):
     LOW = "LOW", "Basse"
 
 
-class Level(models.TextChoices):
-    """Niveau utilisé pour l'impact et l'urgence."""
-    HIGH = "HIGH", "Élevé"
-    MEDIUM = "MEDIUM", "Moyen"
-    LOW = "LOW", "Faible"
 
-
-# Matrice de priorité : (impact, urgence) -> priorité
-PRIORITY_MATRIX = {
-    ("HIGH", "HIGH"): Priority.CRITICAL,
-    ("HIGH", "MEDIUM"): Priority.HIGH,
-    ("MEDIUM", "HIGH"): Priority.HIGH,
-    ("HIGH", "LOW"): Priority.MEDIUM,
-    ("MEDIUM", "MEDIUM"): Priority.MEDIUM,
-    ("LOW", "HIGH"): Priority.MEDIUM,
-    ("MEDIUM", "LOW"): Priority.LOW,
-    ("LOW", "MEDIUM"): Priority.LOW,
-    ("LOW", "LOW"): Priority.LOW,
-}
 
 # Délais par défaut (heures) si aucune politique SLA n'est configurée en base.
 DEFAULT_SLA_HOURS = {
@@ -43,8 +25,7 @@ DEFAULT_SLA_HOURS = {
 }
 
 
-def compute_priority(impact, urgency):
-    return PRIORITY_MATRIX.get((impact, urgency), Priority.MEDIUM)
+
 
 
 class Category(models.Model):
@@ -106,9 +87,8 @@ class Ticket(models.Model):
     title = models.CharField("titre", max_length=200)
     description = models.TextField()
     category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name="catégorie")
-    impact = models.CharField(max_length=10, choices=Level.choices, default=Level.MEDIUM)
-    urgency = models.CharField("urgence", max_length=10, choices=Level.choices, default=Level.MEDIUM)
-    priority = models.CharField("priorité", max_length=10, choices=Priority.choices)
+    priority = models.CharField("priorité", max_length=10, choices=Priority.choices,
+                                default=Priority.MEDIUM)
     status = models.CharField("statut", max_length=15, choices=Status.choices, default=Status.NEW)
 
     client = models.ForeignKey(
@@ -149,8 +129,6 @@ class Ticket(models.Model):
 
     # ------------------------------------------------------------------
     def save(self, *args, **kwargs):
-        if not self.priority:
-            self.priority = compute_priority(self.impact, self.urgency)
         if not self.response_due or not self.resolution_due:
             self.apply_sla()
         is_new = not self.reference
@@ -257,6 +235,23 @@ class Intervention(models.Model):
         raise ValidationError("L'historique ne peut pas être supprimé.")
 
 
+class Notification(models.Model):
+    """Message destiné à un utilisateur, par exemple « le client a répondu »."""
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                  related_name="notifications", verbose_name="destinataire")
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="notifications")
+    text = models.CharField("texte", max_length=200)
+    is_read = models.BooleanField("lue", default=False)
+    created_at = models.DateTimeField("date", default=timezone.now, editable=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["recipient", "is_read"])]
+
+    def __str__(self):
+        return self.text
+
+    
 class DeletionLog(models.Model):
     """NOUVEAU : journal des suppressions faites par l'administrateur.
 

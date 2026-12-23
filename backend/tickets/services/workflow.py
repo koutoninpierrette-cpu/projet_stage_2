@@ -10,7 +10,9 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from backend.tickets.models import Intervention, Ticket, compute_priority
+from backend.tickets.models import Intervention, Ticket
+
+from .notifications import notify
 
 User = get_user_model()
 S = Ticket.Status
@@ -22,7 +24,7 @@ TRANSITIONS = {
     S.IN_PROGRESS: [S.WAITING, S.RESOLVED],
     S.WAITING: [S.IN_PROGRESS, S.RESOLVED],
     S.RESOLVED: [S.CLOSED, S.IN_PROGRESS],  # IN_PROGRESS = réouverture
-    S.CLOSED: [],
+    S.CLOSED: [S.IN_PROGRESS],  # réouverture possible même après la fermeture
 }
 
 
@@ -51,39 +53,39 @@ def allowed_transitions(ticket, user):
     # Le demandeur peut seulement valider (fermer) ou rouvrir un ticket résolu.
     if ticket.status == S.RESOLVED and ticket.client_id == user.pk:
         return [S.CLOSED, S.IN_PROGRESS]
+    # Il peut aussi rouvrir un ticket déjà fermé, si le problème revient.
+    if ticket.status == S.CLOSED and ticket.client_id == user.pk:
+        return [S.IN_PROGRESS]
     return []
 
 
 @transaction.atomic
-def create_ticket(*, client, title, description, category, impact, urgency, auto_assign=None):
+def create_ticket(*, client, title, description, category, priority, auto_assign=None):
     ticket = Ticket.objects.create(
         client=client,
         title=title,
         description=description,
         category=category,
-        impact=impact,
-        urgency=urgency,
-        priority=compute_priority(impact, urgency),
+        priority=priority,
     )
     log(ticket, client, Intervention.Action.CREATED, new=ticket.get_priority_display())
-    # MODIFIÉ : par défaut, le ticket reste en attente d'attribution par un superviseur
+    # Par défaut, le ticket reste en attente d'attribution par un superviseur
     # (réglage TICKETS_AUTO_ASSIGN dans config/settings.py).
     if auto_assign is None:
         auto_assign = settings.TICKETS_AUTO_ASSIGN
     if auto_assign:
         agent = pick_agent(ticket)
-        """Agent compétent ayant le moins de tickets ouverts.
-
-    Utilisé pour l'attribution automatique (si elle est activée) et, sinon,
-    pour SUGGÉRER un agent au superviseur dans le formulaire d'attribution.
-    """
         if agent:
             assign(ticket, agent, by=None)
     return ticket
 
 
 def pick_agent(ticket):
-    """Attribution automatique : agent compétent ayant le moins de tickets ouverts."""
+    """Agent compétent ayant le moins de tickets ouverts.
+
+    Utilisé pour l'attribution automatique (si elle est activée) et, sinon,
+    pour suggérer un agent au superviseur dans le formulaire d'attribution.
+    """
     agents = User.objects.filter(role=User.Role.AGENT, is_active=True)
     specialists = agents.filter(categories=ticket.category)
     if specialists.exists():
@@ -141,6 +143,16 @@ def _apply_status(ticket, new_status, by, comment=""):
         ticket.resolution_due += pause
         ticket.paused_at = None
 
+    # Réouverture d'un ticket fermé : le temps écoulé depuis la résolution ne compte pas
+    # dans le délai, sinon le ticket serait aussitôt « dépassé ».
+    if ticket.status == S.CLOSED:
+        stopped_at = ticket.resolved_at or ticket.closed_at
+        if stopped_at:
+            ticket.total_paused += now - stopped_at
+            ticket.resolution_due += now - stopped_at
+        ticket.resolved_at = None
+        ticket.closed_at = None
+
     if new_status == S.WAITING:
         ticket.paused_at = now
     if new_status == S.IN_PROGRESS and ticket.status == S.RESOLVED:
@@ -194,4 +206,7 @@ def add_comment(ticket, by, text, internal=False):
     # La réponse du demandeur relance le traitement (et le chrono SLA).
     if not handler and ticket.status == S.WAITING:
         _apply_status(ticket, S.IN_PROGRESS, by, "Réponse du client : reprise du traitement.")
+        # L'agent attendait cette réponse : on le prévient.
+        if ticket.agent:
+            notify(ticket.agent, ticket, f"Le client a répondu au ticket {ticket.reference}")
     return entry

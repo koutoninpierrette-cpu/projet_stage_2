@@ -25,6 +25,10 @@
       {% endif %}
     </nav>
     <div class="me">
+            {% if user.is_agent %}
+      <a class="me-link notif-link" id="notif-link" href="{% url 'tickets:notifications' %}">Notifications
+        <span class="notif-badge" id="notif-badge"{% if not unread_notifications %} hidden{% endif %}>{{ unread_notifications }}</span></a>
+      {% endif %}
       <span class="me-name">{{ user }}</span>
       <span class="me-role">{{ user.get_role_display }}</span>
       <a class="me-link" href="{% url 'password_change' %}">Mot de passe</a>

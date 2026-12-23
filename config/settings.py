@@ -27,6 +27,7 @@ DEBUG = os.environ.get("DJANGO_DEBUG") == "True"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS").split(",")
 
 INSTALLED_APPS = [
+    "daphne",  # en premier : runserver gère alors aussi les WebSockets
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -34,6 +35,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "channels",
     "backend",
     "backend.tickets",
 ]
@@ -60,12 +62,29 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "backend.tickets.context_processors.notifications",
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
+
+ASGI_APPLICATION = "config.asgi.application"
+
+# --- Temps réel (Django Channels) ----------------------------------------
+# Sans REDIS_URL dans .env : messages transmis en mémoire (développement, un seul serveur).
+# Avec REDIS_URL=redis://127.0.0.1:6379/0 : transmis par Redis (mise en ligne).
+REDIS_URL = os.environ.get("REDIS_URL", "")
+if REDIS_URL:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+    }
+else:
+    CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 
 # --- Base de données : PostgreSQL ---------------------------------------
 # Mettre USE_SQLITE=True dans .env uniquement pour un test rapide sans PostgreSQL.

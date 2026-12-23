@@ -53,18 +53,18 @@ class Command(BaseCommand):
         else:
             now = timezone.now()
             samples = [
-                (c1, "Le site de l'entreprise ne s'affiche plus", "HIGH", "HIGH", 3),
-                (c2, "Facture de novembre en double", "LOW", "MEDIUM", 30),
-                (c1, "Compte de messagerie bloqué", "MEDIUM", "MEDIUM", 80),
-                (c2, "Les appels entrants ne sont plus transférés", "MEDIUM", "HIGH", 20),
-                (c1, "Informations sur l'offre d'hébergement", "LOW", "LOW", 2),
+                (c1, "Le site de l'entreprise ne s'affiche plus", "CRITICAL", 3),
+                (c2, "Facture de novembre en double", "LOW", 30),
+                (c1, "Compte de messagerie bloqué", "MEDIUM", 80),
+                (c2, "Les appels entrants ne sont plus transférés", "HIGH", 20),
+                (c1, "Informations sur l'offre d'hébergement", "LOW", 2),
             ]
-            for i, (client, title, impact, urgency, hours_ago) in enumerate(samples):
+            for i, (client, title, priority, hours_ago) in enumerate(samples):
                 # Les exemples sont répartis sur les catégories créées par l'administrateur.
                 cat = categories[i % len(categories)]
                 t = workflow.create_ticket(
-                    client=client, title=title, category=cat, impact=impact,
-                    urgency=urgency, description=title,
+                    client=client, title=title, category=cat, priority=priority,
+                    description=title,
                 )
                 # On antidate pour rendre la démonstration des SLA parlante.
                 shift = timedelta(hours=hours_ago)

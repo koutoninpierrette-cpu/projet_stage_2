@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Notifications</h1>
+  {% if unread_notifications %}
+  <form method="post" action="{% url 'tickets:notifications_read_all' %}">{% csrf_token %}
+    <button class="btn" type="submit">Tout marquer comme lu</button>
+  </form>
+  {% endif %}
+</header>
+<section class="panel">
+  {% for n in notifications %}
+    <a class="notif-row{% if not n.is_read %} notif-unread{% endif %}" href="{% url 'tickets:detail' n.ticket_id %}">
+      <span><strong>{{ n.text }}</strong><br><span class="muted small">{{ n.ticket.title }}</span></span>
+      <span class="muted small">{{ n.created_at|date:"d/m/Y H:i" }}</span>
+    </a>
+  {% empty %}
+    <p class="muted">Aucune notification pour le moment.</p>
+  {% endfor %}
+</section>
+{% endblock %}

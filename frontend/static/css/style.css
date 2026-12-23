@@ -267,3 +267,22 @@ table.tickets { width: 100%; border-collapse: collapse; background: var(--surfac
 .journal-row:last-child { border-bottom: 0; }
 .journal-row > div:last-child { text-align: right; white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Notifications */
+.notif-link { white-space: nowrap; }
+.notif-badge { display: inline-block; min-width: 1.35rem; padding: 0 .35rem; border-radius: 1rem;
+  background: var(--breach); color: #fff; font-size: .75rem; font-weight: 700; text-align: center; }
+.notif-badge[hidden] { display: none; }
+.notif-row { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem .75rem;
+  border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.notif-row:last-child { border-bottom: 0; }
+.notif-row:hover { background: var(--paper); }
+.notif-row strong { font-weight: 400; }
+.notif-unread { background: var(--brand-tint); }
+.notif-unread strong { font-weight: 700; }
+.toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; display: grid; gap: .6rem;
+  width: min(340px, calc(100vw - 2rem)); }
+.toast { display: block; padding: .8rem 1rem; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius-m);
+  box-shadow: 0 4px 16px rgba(28, 43, 51, .18); text-decoration: none; }
+.toast span { display: block; color: var(--ink-soft); font-size: .85rem; }

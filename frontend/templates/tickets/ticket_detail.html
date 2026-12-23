@@ -56,12 +56,25 @@
           {% if ticket.response_sla_met is True %}<span class="ok">respecté</span>{% elif ticket.response_sla_met is False %}<span class="ko">en retard</span>{% endif %}</dd>
         <dt>Résolution avant</dt><dd>{{ ticket.resolution_due|date:"d/m H:i" }}</dd>
         {% if ticket.resolved_at %}<dt>Résolu le</dt><dd>{{ ticket.resolved_at|date:"d/m H:i" }}</dd>{% endif %}
-        {% if ticket.total_paused.total_seconds %}<dt>Temps en attente client</dt><dd>{{ ticket.total_paused|duration_hm }}</dd>{% endif %}
+        {% if ticket.total_paused.total_seconds %}<dt>Temps en pause</dt><dd>{{ ticket.total_paused|duration_hm }}</dd>{% endif %}
         <dt>Agent</dt><dd>{{ ticket.agent|default:"Non attribué" }}</dd>
       </dl>
     </section>
 
-    {% if status_form %}
+    {% if status_form and ticket.status == "CLOSED" %}
+    <section class="panel">
+      <h2>Rouvrir le ticket</h2>
+      <p class="muted small">Ce ticket est fermé. Si le problème revient, rouvrez-le : il repassera « En cours ».</p>
+      <form method="post" action="{% url 'tickets:status' ticket.pk %}">{% csrf_token %}
+        <input type="hidden" name="status" value="IN_PROGRESS">
+        <div class="field">
+          <label for="{{ status_form.comment.id_for_label }}">Pourquoi le rouvrir ? (facultatif)</label>
+          {{ status_form.comment }}
+        </div>
+        <button class="btn btn-primary" type="submit">Rouvrir le ticket</button>
+      </form>
+    </section>
+    {% elif status_form %}
     <section class="panel">
       <h2>{% if not can_handle %}Votre avis sur la résolution{% else %}Changer le statut{% endif %}</h2>
       <form method="post" action="{% url 'tickets:status' ticket.pk %}">{% csrf_token %}
@@ -91,8 +104,7 @@
     </section>
     {% endif %}
 
-
-        {% if user.is_admin %}
+    {% if user.is_admin %}
     <section class="panel danger-zone">
       <h2>Zone administrateur</h2>
       <p class="muted small">Supprime le ticket et son historique. Une trace est gardée dans le journal.</p>

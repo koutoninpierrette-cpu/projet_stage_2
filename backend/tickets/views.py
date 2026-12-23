@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import (AssignForm, CommentForm, PriorityForm, StatusForm,
                     TicketCreateForm, TicketFilterForm)
-from .models import Priority, Ticket
+from .models import Priority, SLAPolicy, Ticket
 from .services import workflow
 
 
@@ -93,21 +93,24 @@ def ticket_create(request):
     if request.method == "POST":
         form = TicketCreateForm(request.POST)
         if form.is_valid():
-                        ticket = workflow.create_ticket(client=request.user, **form.cleaned_data)
-        if ticket.agent_id:
+            ticket = workflow.create_ticket(client=request.user, **form.cleaned_data)
+            if ticket.agent_id:
                 messages.success(request, f"Ticket {ticket.reference} créé.")
-        else:
+            else:
                 messages.success(request, f"Ticket {ticket.reference} créé. Il sera attribué "
                                           "à un agent par le superviseur.")
-        return redirect("tickets:detail", pk=ticket.pk)
+            return redirect("tickets:detail", pk=ticket.pk)
     else:
         form = TicketCreateForm()
-    return render(request, "tickets/ticket_form.html", {"form": form})
-
+    # Délais garantis (réponse, résolution) affichés à côté du formulaire.
+    delays = [(p, *SLAPolicy.hours_for(p)) for p in Priority]
+    return render(request, "tickets/ticket_form.html", {"form": form, "delays": delays})
 
 @login_required
 def ticket_detail(request, pk):
     ticket = get_ticket_for(request.user, pk)
+        # Ouvrir le ticket marque ses notifications comme lues.
+    request.user.notifications.filter(ticket=ticket, is_read=False).update(is_read=True)
     history = ticket.interventions.select_related("author")
     if not request.user.is_staff_member:
         history = history.filter(is_internal=False)

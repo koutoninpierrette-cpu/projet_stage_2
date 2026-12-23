@@ -1,6 +1,5 @@
 from django.urls import path
-from . import views, views_admin
-from . import views, views_categories
+from . import views, views_admin, views_categories, views_notifications
 
 app_name = "tickets"
 
@@ -13,7 +12,10 @@ urlpatterns = [
     path("tickets/<int:pk>/statut/", views.ticket_status, name="status"),
     path("tickets/<int:pk>/attribuer/", views.ticket_assign, name="assign"),
     path("tickets/<int:pk>/priorite/", views.ticket_priority, name="priority"),
-
+        # Notifications
+    path("notifications/", views_notifications.notification_list, name="notifications"),
+    path("notifications/tout-lire/", views_notifications.notifications_read_all,
+         name="notifications_read_all"),
         # NOUVEAU : gestion des catégories (administrateur)
     path("categories/", views_categories.category_list, name="categories"),
     path("categories/nouvelle/", views_categories.category_create, name="category_create"),
