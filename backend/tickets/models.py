@@ -14,8 +14,6 @@ class Priority(models.TextChoices):
     LOW = "LOW", "Basse"
 
 
-
-
 # Délais par défaut (heures) si aucune politique SLA n'est configurée en base.
 DEFAULT_SLA_HOURS = {
     Priority.CRITICAL: (1, 4),
@@ -23,9 +21,6 @@ DEFAULT_SLA_HOURS = {
     Priority.MEDIUM: (8, 72),
     Priority.LOW: (24, 120),
 }
-
-
-
 
 
 class Category(models.Model):
@@ -39,7 +34,7 @@ class Category(models.Model):
         help_text="Agents compétents pour cette catégorie (attribution automatique).",
     )
 
-        # NOUVEAU : une catégorie désactivée n'est plus proposée aux clients,
+    # Une catégorie désactivée n'est plus proposée aux clients,
     # mais ses anciens tickets la gardent (on ne perd aucun historique).
     is_active = models.BooleanField("active", default=True)
 
@@ -100,6 +95,11 @@ class Ticket(models.Model):
         null=True,
         blank=True,
         related_name="tickets_assigned",
+    )
+    # Doublon : ticket principal dans lequel celui-ci a été fusionné.
+    merged_into = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, editable=False,
+        related_name="merged_tickets", verbose_name="fusionné dans"
     )
 
     created_at = models.DateTimeField(default=timezone.now, editable=False)
@@ -252,9 +252,9 @@ class Notification(models.Model):
     def __str__(self):
         return self.text
 
-    
+
 class DeletionLog(models.Model):
-    """NOUVEAU : journal des suppressions faites par l'administrateur.
+    """Journal des suppressions faites par l'administrateur.
 
     Supprimer un ticket efface aussi son historique : ce journal garde une trace
     (quoi, qui, quand) qui ne peut être ni modifiée ni supprimée.
@@ -271,12 +271,6 @@ class DeletionLog(models.Model):
                                    null=True, blank=True, verbose_name="supprimé par")
     deleted_by_name = models.CharField(max_length=150, blank=True)
     created_at = models.DateTimeField("date", default=timezone.now, editable=False)
-
-        # Doublon : ticket principal dans lequel celui-ci a été fusionné.
-    merged_into = models.ForeignKey(
-        "self", on_delete=models.SET_NULL, null=True, blank=True, editable=False,
-        related_name="merged_tickets", verbose_name="fusionné dans"
-    )
 
     class Meta:
         ordering = ["-created_at"]

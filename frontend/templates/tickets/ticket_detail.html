@@ -5,7 +5,7 @@
   <div>
     <div class="muted small"><a href="{% url 'tickets:list' %}">Tickets</a> / {{ ticket.reference }}</div>
     <h1>{{ ticket.title }}</h1>
-    <div class="tags">
+    <div class="tags" data-live="tags">
       <span class="prio prio-{{ ticket.priority|lower }}">{{ ticket.get_priority_display }}</span>
       <span class="status status-{{ ticket.status|lower }}">{{ ticket.get_status_display }}</span>
       <span class="muted small">{{ ticket.category }}</span>
@@ -13,7 +13,7 @@
   </div>
 </header>
 
-
+<div data-live="merged" data-ticket="{{ ticket.pk }}">
 {% if merged_into %}
 <p class="flash">
   {% if can_open_main %}Ce ticket a été fusionné dans
@@ -21,6 +21,7 @@
   {% else %}Cette demande a été regroupée avec une autre portant sur le même problème.{% endif %}
 </p>
 {% endif %}
+</div>
 
 <div class="detail">
   <div class="detail-main">
@@ -32,7 +33,7 @@
 
     <section class="panel">
       <h2>Historique des interventions</h2>
-      <ol class="timeline">
+      <ol class="timeline" data-live="history">
         {% for h in history %}
         <li class="tl tl-{{ h.action|lower }}{% if h.is_internal %} tl-internal{% endif %}">
           <div class="tl-head">
@@ -46,6 +47,7 @@
         {% endfor %}
       </ol>
 
+      <div data-live="reply">
       {% if ticket.status != "CLOSED" %}
       <form method="post" action="{% url 'tickets:comment' ticket.pk %}" class="reply">{% csrf_token %}
         {{ comment_form.text }}
@@ -53,10 +55,11 @@
         <button class="btn btn-primary" type="submit">Envoyer le message</button>
       </form>
       {% endif %}
+      </div>
     </section>
   </div>
 
-  <aside class="detail-side">
+  <aside class="detail-side" data-live="side">
     <section class="panel">
       <h2>Délais (SLA)</h2>
       {% if ticket.status != "CLOSED" %}{% include "tickets/_sla_bar.html" with t=ticket %}{% endif %}
@@ -113,7 +116,7 @@
     </section>
     {% endif %}
 
-        {% if merged_tickets %}
+    {% if merged_tickets %}
     <section class="panel">
       <h2>Tickets fusionnés ici</h2>
       <ul class="merged-list">

@@ -1,18 +1,12 @@
 """Notifications : enregistrées en base, puis envoyées en direct par WebSocket."""
-import logging
-
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
 
 from backend.tickets.models import Notification
 
-logger = logging.getLogger(__name__)
-
-
-def group_name(user_id):
-    return f"user_{user_id}"
+from . import live
 
 
 def notify(recipient, ticket, text):
@@ -23,18 +17,26 @@ def notify(recipient, ticket, text):
     return notification
 
 
+def notify_supervisors(ticket, text, exclude=None):
+    """Prévient tous les superviseurs et administrateurs actifs, sauf l'auteur de l'action."""
+    User = get_user_model()
+    supervisors = User.objects.filter(
+        Q(role__in=[User.Role.SUPERVISOR, User.Role.ADMIN]) | Q(is_superuser=True),
+        is_active=True)
+    if exclude is not None:
+        supervisors = supervisors.exclude(pk=exclude.pk)
+    for supervisor in supervisors:
+        notify(supervisor, ticket, text)
+
+
 def _push(notification):
-    data = {
-        "text": notification.text,
-        "title": notification.ticket.title,
-        "url": reverse("tickets:detail", args=[notification.ticket_id]),
-        "unread": Notification.objects.filter(
-            recipient_id=notification.recipient_id, is_read=False).count(),
-    }
-    try:
-        async_to_sync(get_channel_layer().group_send)(
-            group_name(notification.recipient_id),
-            {"type": "notification.message", "data": data},
-        )
-    except Exception:  # Redis arrêté... la notification reste visible au prochain chargement
-        logger.exception("Notification non envoyée en direct.")
+    live.send(live.group_name(notification.recipient_id), {
+        "type": "notification.message",
+        "data": {
+            "text": notification.text,
+            "title": notification.ticket.title,
+            "url": reverse("tickets:detail", args=[notification.ticket_id]),
+            "unread": Notification.objects.filter(
+                recipient_id=notification.recipient_id, is_read=False).count(),
+        },
+    })

@@ -9,6 +9,8 @@
   <a class="btn btn-primary" href="{% url 'tickets:create' %}">Nouveau ticket</a>
 </header>
 
+
+<div data-live="dashboard">
 <section class="kpis">
   <div class="kpi"><span class="kpi-value">{{ open_count }}</span><span class="kpi-label">tickets ouverts</span></div>
   {% if not user.is_client %}
@@ -68,4 +70,5 @@
   <div class="panel-head"><h2>Derniers tickets</h2><a href="{% url 'tickets:list' %}">Tout voir</a></div>
   {% include "tickets/_ticket_table.html" with tickets=recent %}
 </section>
+</div>
 {% endblock %}

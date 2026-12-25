@@ -7,7 +7,7 @@
   {# Polices système uniquement : l'application fonctionne sur le réseau local, sans Internet. #}
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
-<body>
+<body{% if user.is_authenticated %} data-live-page{% endif %}>
 {% if user.is_authenticated %}
 <header class="topbar">
   <div class="topbar-inner">
@@ -15,7 +15,7 @@
     <nav class="nav" aria-label="Navigation principale">
       <a href="{% url 'tickets:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Tableau de bord</a>
       <a href="{% url 'tickets:list' %}" class="{% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' %}active{% endif %}">
-        {% if user.is_agent %}Mes tickets{% elif user.is_client %}Mes demandes{% else %}Tous les tickets{% endif %}
+              {% if user.is_staff_member %}Mes tickets{% elif user.is_client %}Mes demandes{% else %}Tous les tickets{% endif %}
       </a>
       <a href="{% url 'tickets:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">Nouveau ticket</a>
                   {% if user.is_admin %}

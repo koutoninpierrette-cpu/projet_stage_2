@@ -110,8 +110,9 @@ def ticket_create(request):
 @login_required
 def ticket_detail(request, pk):
     ticket = get_ticket_for(request.user, pk)
-    # Ouvrir le ticket marque ses notifications comme lues.
-    request.user.notifications.filter(ticket=ticket, is_read=False).update(is_read=True)
+        # Ouvrir le ticket marque ses notifications comme lues (pas une actualisation en direct).
+    if "X-Live-Refresh" not in request.headers:
+        request.user.notifications.filter(ticket=ticket, is_read=False).update(is_read=True)
     history = ticket.interventions.select_related("author")
     if not request.user.is_staff_member:
         history = history.filter(is_internal=False)

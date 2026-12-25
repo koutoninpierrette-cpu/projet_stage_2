@@ -12,7 +12,8 @@ from django.utils import timezone
 
 from backend.tickets.models import Intervention, Ticket
 
-from .notifications import notify
+from . import live
+from .notifications import notify, notify_supervisors
 
 User = get_user_model()
 S = Ticket.Status
@@ -77,7 +78,12 @@ def create_ticket(*, client, title, description, category, priority, auto_assign
         agent = pick_agent(ticket)
         if agent:
             assign(ticket, agent, by=None)
+    if ticket.agent_id is None:
+        notify_supervisors(ticket, f"Nouveau ticket à attribuer : {ticket.reference}",
+                           exclude=client)
     return ticket
+
+
 
 
 def pick_agent(ticket):
@@ -118,7 +124,16 @@ def assign(ticket, agent, by):
     note = "Attribution automatique" if by is None else ""
     log(ticket, by, Intervention.Action.ASSIGNED, old=old or "—", new=agent, comment=note)
     ticket.merged_tickets.update(agent=agent)  # les doublons suivent le ticket principal
+    if old != agent:
+        # Le ticket n'est plus à attribuer : les anciennes notifications sont réglées.
+        ticket.notifications.filter(is_read=False).update(is_read=True)
+        notify(agent, ticket, f"Le ticket {ticket.reference} vous a été attribué")
+        if old:
+            live.refresh(ticket.pk, old.pk)  # il disparaît de la liste de l'ancien agent
     return ticket
+
+
+
 
 @transaction.atomic
 def change_status(ticket, new_status, by, comment=""):

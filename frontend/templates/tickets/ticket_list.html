@@ -10,6 +10,8 @@
   <button class="btn" type="submit">Filtrer</button>
   <a class="link-btn" href="{% url 'tickets:list' %}">Réinitialiser</a>
 </form>
+<div data-live="tickets">
 <p class="muted small">{{ tickets|length }} ticket{{ tickets|length|pluralize }}</p>
 {% include "tickets/_ticket_table.html" %}
+</div>
 {% endblock %}
